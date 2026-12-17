@@ -333,6 +333,7 @@ function preview() {
     $('preview-colleague').textContent = colleague; $('preview-team').textContent = team; $('preview-message').textContent = recognition; $('preview-sender').textContent = sender;
     $('preview-image').hidden = !imageUrl; if (imageUrl) $('preview-image').src = imageUrl; else $('preview-image').removeAttribute('src');
     $('download-image').hidden = !imageUrl; $('handoff-status').textContent = ''; $('handoff-fallback').hidden = true; $('manual-copy').hidden = true; $('handoff-button').textContent = '复制数据并打开快捷指令'; $('handoff-button').disabled = false;
+    prepareDirectShare(state.payload);
     $('preview-dialog').showModal();
     $('preview-title').focus();
   } catch { error('这次图片合成没有完成，请减少贴纸或更换照片再试。'); }
@@ -352,3 +353,52 @@ async function handoff() {
   } finally { $('handoff-button').disabled = false; }
 }
 function download(blob, filename) { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+
+function prepareDirectShare(payload) {
+  const primary = $('direct-share');
+  if (!primary) return;
+  const photo = $('only-photo');
+  const status = $('handoff-status');
+  const shortcut = $('handoff-button');
+  primary.textContent = payload.hasImage ? '一键分享正文和照片' : '一键分享正文';
+  photo.hidden = !payload.hasImage;
+  let file;
+  async function share(onlyPhoto) {
+    if (primary.disabled || (onlyPhoto && !payload.hasImage)) return;
+    primary.disabled = photo.disabled = shortcut.disabled = true;
+    try {
+      const data = onlyPhoto ? {} : { text: payload.message };
+      if (payload.hasImage) {
+        if (!file) {
+          const bytes = Uint8Array.from(atob(payload.imageBase64), c => c.charCodeAt(0));
+          if (!bytes.length) throw new Error('Empty image');
+          file = new File([bytes], payload.imageFilename, { type: payload.imageMimeType });
+        }
+        data.files = [file];
+      }
+      if (navigator.canShare && !navigator.canShare(data)) throw new Error('Unsupported');
+      await navigator.share(data);
+      status.textContent = '请到「信息」核对发送结果，避免重复发送。';
+    } catch (e) {
+      status.textContent = e.name === 'AbortError' ? '已取消分享，可继续编辑。' :
+        '无法直接分享。请使用下方快捷指令，或复制正文并手动添加照片。';
+    } finally {
+      primary.disabled = photo.disabled = shortcut.disabled = false;
+    }
+  }
+  primary.onclick = () => share(false);
+  photo.onclick = () => share(true);
+  $('copy-caption').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(payload.message);
+      status.textContent = '正文已复制，可在「信息」中粘贴。';
+    } catch {
+      const field = $('manual-caption');
+      field.hidden = false;
+      field.value = payload.message;
+      field.focus();
+      field.select();
+    }
+  };
+  $('manual-caption').hidden = true;
+}
