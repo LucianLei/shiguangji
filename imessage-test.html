@@ -118,12 +118,13 @@ button.upload-area{width:100%;color:var(--text)}
 <dialog id="preview-dialog" aria-labelledby="preview-title">
   <div class="dialog-heading"><div><span class="caps">READY TO SHINE</span><h2 id="preview-title" tabindex="-1" autofocus>一份心意，准备就绪。</h2></div><button class="close-button" id="close-preview" type="button" aria-label="关闭预览">×</button></div>
   <article class="recognition-card"><div class="card-top"><span>拾光机 · 同事认可</span><span aria-hidden="true">✦</span></div><p class="card-to">送给 <strong id="preview-colleague"></strong></p><p id="preview-team" class="card-team"></p><p id="preview-message" class="card-message"></p><img id="preview-image" alt="已合成表情贴纸的照片" hidden><p class="card-from">来自 <strong id="preview-sender"></strong> 的一颗星 <span aria-hidden="true">✧</span></p></article>
-  <p class="handoff-note">先复制收件地址，然后分享到「信息」。在「信息」中粘贴收件地址，核对正文和照片后发送。</p>
+  <p id="handoff-note" class="handoff-note"></p>
   <div class="recipient-row">
     <div class="recipient-field"><label for="recipient-address">iMessage 收件地址</label><input id="recipient-address" type="text" value="qbkudos@icloud.com" readonly></div>
     <button type="button" class="secondary-button" id="copy-recipient">复制收件地址</button>
   </div>
   <p id="handoff-status" class="status" role="status" aria-atomic="true"></p>
+  <button id="copy-message-with-photo" class="secondary-button" type="button" hidden>复制正文</button>
   <button id="handoff-button" class="primary-button" type="button">分享到「信息」</button>
   <details id="handoff-fallback">
     <summary class="small-note">分享遇到问题？</summary>
@@ -131,7 +132,6 @@ button.upload-area{width:100%;color:var(--text)}
     <a class="secondary-button" href="sms:qbkudos@icloud.com">打开该收件人的信息</a>
     <div class="dialog-tools">
       <button id="copy-message" type="button">复制正文</button>
-      <button id="share-photo" type="button" hidden>仅分享照片</button>
     </div>
   </details>
   <div id="manual-copy" hidden><label for="payload-text">请长按全选并复制正文。</label><textarea id="payload-text" readonly rows="4" aria-label="待复制的认可正文"></textarea></div>
@@ -140,8 +140,8 @@ button.upload-area{width:100%;color:var(--text)}
 </dialog>
 <dialog id="share-help" aria-labelledby="share-help-title">
   <div class="dialog-heading"><div><h2 id="share-help-title" tabindex="-1" autofocus>用「信息」发送认可</h2></div><form method="dialog"><button class="close-button" aria-label="关闭发送帮助">×</button></form></div>
-  <p class="handoff-note">请用 iPhone 的 Safari 打开此网页。填写认可内容并按需添加照片，在预览中点「分享到『信息』」，从系统分享菜单选择「信息」，在收件人栏填写 qbkudos@icloud.com。</p>
-  <p class="small-note">若草稿只显示文字或照片，回到预览，展开「分享遇到问题？」，按提示将正文和照片放进同一条草稿。</p>
+  <p class="handoff-note">请用 iPhone 的 Safari 打开此网页。纯文字可直接分享到「信息」。带照片时，先复制正文，再分享照片，在「信息」的同一条草稿中粘贴正文。收件人填 qbkudos@icloud.com。</p>
+  <p class="small-note">若系统分享打不开，可保存编辑后的照片，再到「信息」添加照片并粘贴正文。</p>
 </dialog>
 <div id="toast" class="toast" aria-hidden="true" hidden></div>
 <script>
@@ -256,15 +256,17 @@ if (form) {
     const field = $('recipient-address');
     try {
       await navigator.clipboard.writeText(field.value);
-      shareStatus('收件地址已复制。在「信息」的收件人栏里粘贴即可。');
+      shareStatus(state.shareFile
+        ? '收件地址已复制。带图发送时请先复制正文，再在「信息」里填写收件地址。'
+        : '收件地址已复制。在「信息」的收件人栏里粘贴即可。');
     } catch {
       field.focus();
       field.select();
       shareStatus('收件地址已选中，请用系统菜单复制。');
     }
   });
-  $('handoff-button').addEventListener('click', () => handoff(false));
-  $('share-photo').addEventListener('click', () => handoff(true));
+  $('handoff-button').addEventListener('click', handoff);
+  $('copy-message-with-photo').addEventListener('click', copyMessage);
   $('copy-message').addEventListener('click', copyMessage);
   $('download-json').addEventListener('click', () => { if (state.payload) download(new Blob([JSON.stringify(state.payload)], { type: 'application/json' }), 'shiguangji-recognition.json'); });
   $('download-image').addEventListener('click', () => { if (state.imageUrl) { const a = document.createElement('a'); a.href = state.imageUrl; a.download = 'shiguangji-moment.jpg'; a.click(); } });
@@ -388,9 +390,13 @@ function preview() {
     $('handoff-status').textContent = '';
     $('handoff-fallback').open = false;
     $('manual-copy').hidden = true;
-    $('share-photo').hidden = !state.shareFile;
+    $('copy-message-with-photo').hidden = !state.shareFile;
+    $('handoff-button').textContent = state.shareFile ? '分享照片到「信息」' : '分享到「信息」';
+    $('handoff-note').textContent = state.shareFile
+      ? '先复制正文，再分享照片并选择「信息」。填写下方的收件地址，把正文粘贴到照片所在的草稿，一起发送。'
+      : '先复制收件地址，再从系统分享菜单选择「信息」。粘贴收件地址并核对正文后发送。';
     $('fallback-note').textContent = state.shareFile
-      ? '先复制正文，再点「仅分享照片」。在「信息」中填写收件人 qbkudos@icloud.com，将正文粘贴到照片所在的草稿，再一起发送。'
+      ? '保存贴纸照片并复制正文，然后打开「信息」，在同一条草稿里添加照片、粘贴正文。'
       : '复制正文，然后到「信息」里粘贴并发送。';
     $('preview-dialog').showModal();
     $('preview-title').focus();
@@ -401,10 +407,11 @@ function shareStatus(text) {
   status.textContent = text;
 }
 
-async function handoff(photoOnly) {
-  if (!state.payload || state.sharing || (photoOnly && !state.shareFile)) return;
-  const data = photoOnly ? {} : { text: state.payload.message };
-  if (state.shareFile) data.files = [state.shareFile];
+async function handoff() {
+  if (!state.payload || state.sharing) return;
+  // Safari's share targets can drop either field when text and files are sent together.
+  const photo = state.shareFile;
+  const data = photo ? { files: [photo] } : { text: state.payload.message };
   const fallback = $('handoff-fallback');
   if (!window.isSecureContext || typeof navigator.share !== 'function') {
     shareStatus('当前浏览器无法打开系统分享。请用 iPhone Safari 打开 HTTPS 网页。');
@@ -414,15 +421,14 @@ async function handoff(photoOnly) {
 
   try {
     if (typeof navigator.canShare === 'function' && !navigator.canShare(data)) {
-      shareStatus(photoOnly ? '系统无法分享这张照片。可保存照片后从「信息」中添加。' : '系统无法分享这份认可，请试试下方的操作。');
+      shareStatus(photo ? '系统无法分享这张照片。可保存照片后从「信息」中添加。' : '系统无法分享这份认可，请试试下方的操作。');
       fallback.open = true;
       return;
     }
     state.sharing = true;
     $('handoff-button').disabled = true;
-    $('share-photo').disabled = true;
     await navigator.share(data);
-    shareStatus(photoOnly
+    shareStatus(photo
       ? '请在「信息」草稿里粘贴正文，并确认发送。'
       : '请在「信息」中核对内容和收件人，发送结果以「信息」为准。');
   } catch (error) {
@@ -435,7 +441,6 @@ async function handoff(photoOnly) {
   } finally {
     state.sharing = false;
     $('handoff-button').disabled = false;
-    $('share-photo').disabled = false;
   }
 }
 
@@ -445,7 +450,7 @@ async function copyMessage() {
   try {
     await navigator.clipboard.writeText(text);
     $('manual-copy').hidden = true;
-    shareStatus(state.shareFile ? '正文已复制。现在可点「仅分享照片」。' : '正文已复制。');
+    shareStatus(state.shareFile ? '正文已复制。现在可分享照片，并在「信息」草稿里粘贴正文。' : '正文已复制。');
   } catch {
     const field = $('payload-text');
     field.value = text;
