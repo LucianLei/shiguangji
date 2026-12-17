@@ -8,7 +8,7 @@
 <title>拾光机 · 让每一份闪光被看见</title>
 <link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
 <link rel="stylesheet" href="style.css?v=stable-mode-bar">
-<script src="app.js?v=side-bloom" defer></script>
+<script src="app.js?v=side-bloom-share1" defer></script>
 </head>
 <body class="recognition-page" data-mode="regular">
 <div id="recognition-glow" class="limited-glow" aria-hidden="true">
@@ -113,7 +113,7 @@
       </section>
       <p id="form-error" class="error" role="alert" aria-atomic="true"></p>
       <button class="primary-button" type="submit" id="preview-button"><span aria-hidden="true">✦</span> 预览这份认可</button>
-      <p class="privacy-note">在预览中确认后，交给快捷指令发送 iMessage。</p>
+      <p class="privacy-note">预览后可直接分享，或通过快捷指令发送 iMessage。</p>
     </form>
   </section>
 </main>
@@ -121,9 +121,13 @@
 <dialog id="preview-dialog" aria-labelledby="preview-title">
   <div class="dialog-heading"><div><span class="caps">READY TO SHINE</span><h2 id="preview-title" tabindex="-1" autofocus>一份心意，准备就绪。</h2></div><button class="close-button" id="close-preview" type="button" aria-label="关闭预览">×</button></div>
   <article class="recognition-card"><div class="card-top"><span>拾光机 · 同事认可</span><span aria-hidden="true">✦</span></div><p class="card-to">送给 <strong id="preview-colleague"></strong></p><p id="preview-team" class="card-team"></p><p id="preview-message" class="card-message"></p><img id="preview-image" alt="已合成表情贴纸的照片" hidden><p class="card-from">来自 <strong id="preview-sender"></strong> 的一颗星 <span aria-hidden="true">✧</span></p></article>
-  <p class="handoff-note">确认后，将复制文字和照片数据到剪贴板，并打开「拾光机」快捷指令。请先完成<a href="guide.html" target="_blank" rel="noopener">一次性设置</a>。</p>
+  <p class="handoff-note">直接分享时请选择「信息」，核对收件人、正文和照片后发送。若草稿缺少内容，可取消后分别复制正文、分享照片。</p>
+  <button id="direct-share" class="primary-button" type="button">一键分享</button>
+  <div class="dialog-tools"><button type="button" id="copy-caption">复制正文</button><button type="button" id="only-photo" hidden>仅分享照片</button></div>
+  <textarea id="manual-caption" aria-label="长按复制正文" hidden readonly></textarea>
+  <p class="handoff-note">也可将数据复制到剪贴板，使用「拾光机」快捷指令发送。首次使用请完成<a href="guide.html" target="_blank" rel="noopener">一次性设置</a>。</p>
   <p id="handoff-status" class="status" role="status" aria-atomic="true"></p>
-  <button id="handoff-button" class="primary-button" type="button">复制数据并打开快捷指令</button>
+  <button id="handoff-button" class="secondary-button" type="button">复制数据并打开快捷指令</button>
   <div id="handoff-fallback" hidden><a id="open-shortcut" class="secondary-button" href="shortcuts://run-shortcut?name=%E6%8B%BE%E5%85%89%E6%9C%BA&input=clipboard">手动打开快捷指令</a><p class="small-note">若没有跳转，可点此继续；请勿在发送前复制其他内容。</p></div>
   <div id="manual-copy" hidden><label for="payload-text">自动复制失败，请长按全选并复制以下数据，再打开快捷指令。</label><textarea id="payload-text" readonly rows="4" aria-label="待复制的认可数据"></textarea><a class="secondary-button" href="shortcuts://run-shortcut?name=%E6%8B%BE%E5%85%89%E6%9C%BA&input=clipboard">我已复制，打开快捷指令</a></div>
   <div class="dialog-tools"><button id="download-image" type="button" hidden>保存贴纸照片</button><button id="download-json" type="button">下载数据备份</button><button id="edit-recognition" type="button">继续编辑</button></div>
