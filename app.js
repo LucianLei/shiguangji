@@ -360,7 +360,12 @@ function prepareDirectShare(payload) {
   const photo = $('only-photo');
   const status = $('handoff-status');
   const shortcut = $('handoff-button');
-  primary.textContent = payload.hasImage ? '一键分享正文和照片' : '一键分享正文';
+  if ($('recipient-note')) {
+    shortcut.textContent = payload.hasImage ? '一键分享正文和照片' : '一键分享正文';
+    primary.textContent = '其他方式：打开系统分享菜单';
+  } else {
+    primary.textContent = payload.hasImage ? '一键分享正文和照片' : '一键分享正文';
+  }
   photo.hidden = !payload.hasImage;
   let file;
   async function share(onlyPhoto) {
@@ -381,7 +386,7 @@ function prepareDirectShare(payload) {
       status.textContent = '请到「信息」核对发送结果，避免重复发送。';
     } catch (e) {
       status.textContent = e.name === 'AbortError' ? '已取消分享，可继续编辑。' :
-        '无法直接分享。请使用下方快捷指令，或复制正文并手动添加照片。';
+        '无法直接分享。请使用「拾光机」快捷指令，或复制正文并手动添加照片。';
     } finally {
       primary.disabled = photo.disabled = shortcut.disabled = false;
     }
